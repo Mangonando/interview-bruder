@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - run: uv sync --all-extras
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      # No OPENROUTER_API_KEY is set anywhere in this workflow, deliberately. The suite
+      # mocks every HTTP call and an autouse fixture fails the run on any request that
+      # escapes. If a test ever needs a key to pass, that test is doing the wrong thing.
+      - name: Test
+        run: uv run pytest -q
